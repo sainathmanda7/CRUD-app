@@ -2,10 +2,10 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"math/rand"
 	"net/http"
+	"os"
 	"strconv"
 
 	"github.com/gorilla/mux"
@@ -58,8 +58,12 @@ func main() {
 	// Optionally serve static files (CSS, JS, etc.) if needed
 	// r.PathPrefix("/static/").Handler(http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
-	fmt.Printf("Starting server at port 8000\n")
-	log.Fatal(http.ListenAndServe(":8000", r))
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8000" // fallback for local development
+	}
+	log.Println("Starting server on port", port)
+	log.Fatal(http.ListenAndServe(":"+port, r))
 }
 
 func getMovies(w http.ResponseWriter, r *http.Request) {
