@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Go Movies CRUD App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 700px;
+            margin: 40px auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            padding: 32px;
+        }
+        h1 {
+            text-align: center;
+            color: #764ba2;
+            margin-bottom: 24px;
+        }
+        .movie-list {
+            margin-bottom: 32px;
+        }
+        .movie {
+            background: #f3f3f3;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .movie-info {
+            flex: 1;
+        }
+        .movie-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .movie-director {
+            font-size: 0.95em;
+            color: #333;
+        }
+        .actions button {
+            margin-left: 8px;
+            padding: 6px 14px;
+            border: none;
+            border-radius: 4px;
+            background: #667eea;
+            color: #fff;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .actions button.delete {
+            background: #e53e3e;
+        }
+        .actions button:hover {
+            background: #764ba2;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        input {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 1em;
+        }
+        .form-title {
+            font-size: 1.1em;
+            color: #764ba2;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        .submit-btn {
+            background: #764ba2;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+        .submit-btn:hover {
+            background: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Go Movies CRUD App</h1>
+        <div class="movie-list" id="movie-list">
+            <!-- Movies will be rendered here -->
+        </div>
+        <div class="form-title">Add / Edit Movie</div>
+        <form id="movie-form">
+            <input type="hidden" id="movie-id">
+            <input type="text" id="movie-title" placeholder="Title" required>
+            <input type="text" id="movie-isbn" placeholder="ISBN" required>
+            <input type="text" id="director-firstname" placeholder="Director Firstname" required>
+            <input type="text" id="director-lastname" placeholder="Director Lastname" required>
+            <button type="submit" class="submit-btn">Save Movie</button>
+        </form>
+    </div>
+    <script>
+        const API_URL = 'http://localhost:8000/movies';
+        const movieList = document.getElementById('movie-list');
+        const form = document.getElementById('movie-form');
+        const idInput = document.getElementById('movie-id');
+        const titleInput = document.getElementById('movie-title');
+        const isbnInput = document.getElementById('movie-isbn');
+        const firstnameInput = document.getElementById('director-firstname');
+        const lastnameInput = document.getElementById('director-lastname');
+
+        function renderMovies(movies) {
+            movieList.innerHTML = '';
+            movies.forEach(movie => {
+                const div = document.createElement('div');
+                div.className = 'movie';
+                div.innerHTML = `
+                    <div class="movie-info">
+                        <div class="movie-title">${movie.title}</div>
+                        <div>ISBN: ${movie.isbn}</div>
+                        <div class="movie-director">Director: ${movie.director.firstname} ${movie.director.lastname}</div>
+                    </div>
+                    <div class="actions">
+                        <button onclick="editMovie('${movie.id}')">Edit</button>
+                        <button class="delete" onclick="deleteMovie('${movie.id}')">Delete</button>
+                    </div>
+                `;
+                movieList.appendChild(div);
+            });
+        }
+
+        async function fetchMovies() {
+            const res = await fetch(API_URL);
+            const movies = await res.json();
+            renderMovies(movies);
+        }
+
+        window.editMovie = function(id) {
+            fetch(`${API_URL}/${id}`)
+                .then(res => res.json())
+                .then(movie => {
+                    idInput.value = movie.id;
+                    titleInput.value = movie.title;
+                    isbnInput.value = movie.isbn;
+                    firstnameInput.value = movie.director.firstname;
+                    lastnameInput.value = movie.director.lastname;
+                });
+        }
+
+        window.deleteMovie = function(id) {
+            fetch(`${API_URL}/${id}`, { method: 'DELETE' })
+                .then(() => fetchMovies());
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = idInput.value;
+            const movie = {
+                title: titleInput.value,
+                isbn: isbnInput.value,
+                director: {
+                    firstname: firstnameInput.value,
+                    lastname: lastnameInput.value
+                }
+            };
+            if (id) {
+                // Update
+                fetch(`${API_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(movie)
+                }).then(() => {
+                    form.reset();
+                    fetchMovies();
+                });
+            } else {
+                // Create
+                fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(movie)
+                }).then(() => {
+                    form.reset();
+                    fetchMovies();
+                });
+            }
+        });
+
+        fetchMovies();
+    </script>
+</body>
+</html>
